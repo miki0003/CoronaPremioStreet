@@ -18,7 +18,7 @@ jobs:
         run: unzip CoronaPremioStreet-PhoneBuild.zip -d source
 
       - name: Setup Android SDK and Java
-        run: |
+        run: godot --headless --path . --install-android-build-template --export-debug "Android" build/CoronaPremioStreet.apk
           mkdir -p ~/.config
           mkdir -p ~/.local/share/godot/export_templates
           cp -a /root/.config/godot ~/.config/
@@ -28,8 +28,7 @@ jobs:
         run: |
           cd source/CoronaPremioStreet
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/CoronaPremioStreet.apk
-
+          
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
