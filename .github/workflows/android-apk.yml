@@ -19,20 +19,25 @@ jobs:
 
       - name: Setup Android SDK and Java
         run: |
-          mkdir -p ~/.config
-          mkdir -p ~/.local/share/godot/export_templates
+          mkdir -p ~/.config/godot
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
           cp -a /root/.config/godot/. ~/.config/godot/
           cp -a /root/.local/share/godot/export_templates/4.3.stable/. ~/.local/share/godot/export_templates/4.3.stable/
 
       - name: Build APK
         run: |
+          export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+          export ANDROID_HOME=/usr/lib/android-sdk
+          export ANDROID_SDK_ROOT=/usr/lib/android-sdk
           cd source/CoronaPremioStreet
           mkdir -p build
-          godot --headless --path . --editor --quit
-          godot --headless --path . --install-android-build-template --export-debug "Android" build/CoronaPremioStreet.apk
+          godot --headless --verbose --path . --editor --quit
+          godot --headless --verbose --path . --install-android-build-template
+          godot --headless --verbose --path . --export-debug "Android" build/CoronaPremioStreet.apk
 
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
           name: CoronaPremioStreet-APK
           path: source/CoronaPremioStreet/build/CoronaPremioStreet.apk
+
