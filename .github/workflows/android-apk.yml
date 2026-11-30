@@ -7,6 +7,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     container:
       image: barichello/godot-ci:4.3
 
@@ -15,29 +17,42 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip CoronaPremioStreet-PhoneBuild.zip -d source
-
-      - name: Setup Android SDK and Java
         run: |
-          mkdir -p ~/.config/godot
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          cp -a /root/.config/godot/. ~/.config/godot/
-          cp -a /root/.local/share/godot/export_templates/4.3.stable/. ~/.local/share/godot/export_templates/4.3.stable/
+          unzip -o CoronaPremioStreet-PhoneBuild.zip -d source
+
+      - name: Setup Godot
+        run: |
+          mkdir -p ~/.config
+          mkdir -p ~/.local/share/godot
+          cp -a /root/.config/godot ~/.config/
+          cp -a /root/.local/share/godot/export_templates ~/.local/share/godot/
+
+      - name: Check Android SDK
+        run: |
+          java -version
+          godot --version
+          ls /usr/lib/android-sdk/build-tools
 
       - name: Build APK
         run: |
+          set -euxo pipefail
           export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
           export ANDROID_HOME=/usr/lib/android-sdk
           export ANDROID_SDK_ROOT=/usr/lib/android-sdk
+
           cd source/CoronaPremioStreet
           mkdir -p build
-          godot --headless --verbose --path . --editor --quit
+
           godot --headless --verbose --path . --install-android-build-template
-          godot --headless --verbose --path . --export-debug "Android" build/CoronaPremioStreet.apk
+
+          godot --headless --verbose --path . \
+            --export-debug "Android" build/CoronaPremioStreet.apk
+
+          ls -lh build/CoronaPremioStreet.apk
+          test -s build/CoronaPremioStreet.apk
 
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
           name: CoronaPremioStreet-APK
           path: source/CoronaPremioStreet/build/CoronaPremioStreet.apk
-
