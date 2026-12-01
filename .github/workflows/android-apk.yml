@@ -7,7 +7,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     container:
       image: barichello/godot-ci:4.3
@@ -22,20 +22,33 @@ jobs:
 
       - name: Setup Godot
         run: |
-          mkdir -p ~/.config
-          mkdir -p ~/.local/share/godot
-          cp -a /root/.config/godot ~/.config/
-          cp -a /root/.local/share/godot/export_templates ~/.local/share/godot/
+          mkdir -p ~/.config/godot
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
 
-      - name: Check Android SDK
+          if [ -d /root/.config/godot ]; then
+            cp -a /root/.config/godot/. ~/.config/godot/
+          fi
+
+          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
+            cp -a /root/.local/share/godot/export_templates/4.3.stable/. ~/.local/share/godot/export_templates/4.3.stable/
+          fi
+
+      - name: Check tools
         run: |
           java -version
           godot --version
-          ls /usr/lib/android-sdk/build-tools
+          test -d /usr/lib/android-sdk
+
+      - name: Prepare project
+        run: |
+          set -eu
+          cd source/CoronaPremioStreet
+          godot --headless --path . --editor --quit
 
       - name: Build APK
         run: |
-          set -eux
+          set -eu
+
           export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
           export ANDROID_HOME=/usr/lib/android-sdk
           export ANDROID_SDK_ROOT=/usr/lib/android-sdk
@@ -43,16 +56,17 @@ jobs:
           cd source/CoronaPremioStreet
           mkdir -p build
 
-          godot --headless --verbose --path . --install-android-build-template
+          godot --headless --path . --install-android-build-template
 
-          godot --headless --verbose --path . \
+          godot --headless --path . \
             --export-debug "Android" build/CoronaPremioStreet.apk
 
-          ls -lh build/CoronaPremioStreet.apk
           test -s build/CoronaPremioStreet.apk
+          ls -lh build/CoronaPremioStreet.apk
 
       - name: Save APK
         uses: actions/upload-artifact@v4
         with:
           name: CoronaPremioStreet-APK
           path: source/CoronaPremioStreet/build/CoronaPremioStreet.apk
+          if-no-files-found: error
