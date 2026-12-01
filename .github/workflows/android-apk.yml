@@ -37,8 +37,16 @@ jobs:
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/godot_templates.tpz
+          mkdir -p /tmp/godot_templates
+          unzip -q -o /tmp/godot_templates.tpz -d /tmp/godot_templates
+          test -f /tmp/godot_templates/templates/android_source.zip
+          cp -a /tmp/godot_templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip"
           java -version
-          ls -la "$ANDROID_HOME/build-tools/"
+          ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"
 
       - name: Prepare project
         run: |
@@ -51,7 +59,8 @@ jobs:
           set -eu
           cd source/CoronaPremioStreet
           mkdir -p build
-          godot --headless --path . --install-android-build-template --export-debug "Android" build/CoronaPremioStreet.apk
+          godot --headless --path . --install-android-build-template
+          godot --headless --path . --export-debug "Android" build/CoronaPremioStreet.apk
           test -s build/CoronaPremioStreet.apk
           ls -lh build/CoronaPremioStreet.apk
 
