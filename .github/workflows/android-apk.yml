@@ -21,24 +21,15 @@ jobs:
           mkdir -p source
           unzip -o CoronaPremioStreet-PhoneBuild.zip -d source
 
-          echo "Checking project files:"
-          find source -maxdepth 3 -type f | head -60
-
-          test -f source/CoronaPremioStreet/project.godot
-          test -f source/CoronaPremioStreet/export_presets.cfg
-
       - name: Fix Car wheel array
         run: |
           set -eu
           FILE="source/CoronaPremioStreet/scripts/car.gd"
-
           test -f "$FILE"
-
           sed -i 's/var wheels: Array\[MeshInstance3D\] = \[\]/var wheels: Array[Node3D] = []/' "$FILE"
-
           grep 'var wheels:' "$FILE"
 
-      - name: Setup Android and Java
+      - name: Setup Android SDK and Java
         run: |
           set -eu
 
@@ -50,8 +41,6 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
 
-          java -version
-
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
 
           sdkmanager --install \
@@ -59,23 +48,9 @@ jobs:
             "platforms;android-33" \
             "build-tools;33.0.2"
 
-          mkdir -p "$HOME/.android"
-
-          if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v \
-              -keystore "$HOME/.android/debug.keystore" \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -dname "CN=Android Debug,O=Android,C=US" \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000
-          fi
-
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey" >> "$GITHUB_ENV"
-          echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android" >> "$GITHUB_ENV"
+      - name: Install Godot Android templates
+        run: |
+          set -eu
 
           TEMPLATES="$HOME/.local/share/godot/export_templates/4.3.stable"
 
@@ -89,13 +64,11 @@ jobs:
 
           cp -a /tmp/godot_templates/templates/. "$TEMPLATES/"
 
-          printf "4.3.stable\n" > "$TEMPLATES/version.txt"
-
+          test -s "$TEMPLATES/android_source.zip"
           test -s "$TEMPLATES/android_debug.apk"
           test -s "$TEMPLATES/android_release.apk"
 
-          echo "Android templates installed:"
-          ls -lh "$TEMPLATES"
+          echo "Godot Android templates installed"
 
       - name: Configure Godot Android paths
         run: |
@@ -103,7 +76,7 @@ jobs:
 
           mkdir -p "$HOME/.config/godot"
 
-          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<'EOF'
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<'EOF'
           [gd_resource type="EditorSettings" format=3]
 
           [resource]
@@ -111,22 +84,19 @@ jobs:
           export/android/android_sdk_path = "/usr/lib/android-sdk"
           EOF
 
-          cat "$HOME/.config/godot/editor_settings-4.3.tres"
+          cat "$HOME/.config/godot/editor_settings-4.tres"
 
       - name: Configure export preset
         run: |
           set -eu
 
           FILE="source/CoronaPremioStreet/export_presets.cfg"
-          TEMPLATES="$HOME/.local/share/godot/export_templates/4.3.stable"
 
           test -f "$FILE"
 
-          sed -i 's|gradle_build/use_gradle_build=true|gradle_build/use_gradle_build=false|' "$FILE"
-
-          sed -i "s|custom_template/debug=\"\"|custom_template/debug=\"$TEMPLATES/android_debug.apk\"|" "$FILE"
-
-          sed -i "s|custom_template/release=\"\"|custom_template/release=\"$TEMPLATES/android_release.apk\"|" "$FILE"
+          sed -i 's|^gradle_build/use_gradle_build=.*|gradle_build/use_gradle_build=true|' "$FILE"
+          sed -i 's|^custom_template/debug=.*|custom_template/debug=""|' "$FILE"
+          sed -i 's|^custom_template/release=.*|custom_template/release=""|' "$FILE"
 
           echo "Checking Android preset:"
           grep -E 'gradle_build/use_gradle_build|custom_template/debug|custom_template/release' "$FILE"
@@ -138,6 +108,21 @@ jobs:
           cd source/CoronaPremioStreet
 
           godot --headless --editor --path . --quit
+
+      - name: Install Android build template
+        run: |
+          set -eu
+
+          cd source/CoronaPremioStreet
+
+          timeout 180s godot \
+            --headless \
+            --path . \
+            --install-android-build-template
+
+          test -d android/build
+
+          echo "Android build template installed"
 
       - name: Build APK
         run: |
