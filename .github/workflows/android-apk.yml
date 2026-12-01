@@ -6,14 +6,27 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.3
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Godot
-        uses: barichello/godot-ci:4.3
+        run: |
+          set -eu
+          mkdir -p ~/.config/godot
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+
+          if [ -d /root/.config/godot ]; then
+            cp -a /root/.config/godot/. ~/.config/godot/
+          fi
+
+          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
+            cp -a /root/.local/share/godot/export_templates/4.3.stable/. ~/.local/share/godot/export_templates/4.3.stable/
+          fi
 
       - name: Check tools
         run: |
@@ -48,9 +61,12 @@ jobs:
           export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
           export ANDROID_HOME=/usr/lib/android-sdk
           export ANDROID_SDK_ROOT=/usr/lib/android-sdk
+
           cd source/CoronaPremioStreet
           mkdir -p build
+
           godot --headless --path . --export-debug "Android" build/CoronaPremioStreet.apk
+
           test -s build/CoronaPremioStreet.apk
           ls -lh build/CoronaPremioStreet.apk
 
