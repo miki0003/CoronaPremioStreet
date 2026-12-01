@@ -44,28 +44,23 @@ jobs:
           mkdir -p /tmp/godot_templates
           unzip -q -o /tmp/templates.tpz -d /tmp/godot_templates
           cp -a /tmp/godot_templates/templates/. "$TEMPLATES/"
-          test -s "$TEMPLATES/android_source.zip"
           test -s "$TEMPLATES/android_debug.apk"
           test -s "$TEMPLATES/android_release.apk"
-          echo "Godot Android export templates ready"
-          ls -lh "$TEMPLATES"
+          echo "Android export templates ready"
+          java -version
+
+      - name: Disable Gradle build
+        run: |
+          set -eu
+          FILE="source/CoronaPremioStreet/export_presets.cfg"
+          sed -i 's/gradle_build\/use_gradle_build=true/gradle_build\/use_gradle_build=false/' "$FILE"
+          grep 'gradle_build/use_gradle_build=' "$FILE"
 
       - name: Prepare project
         run: |
           set -eu
           cd source/CoronaPremioStreet
           godot --headless --editor --path . --quit
-          echo "Project preparation finished"
-
-      - name: Install Android template manually
-        run: |
-          set -eu
-          cd source/CoronaPremioStreet
-          mkdir -p android
-          unzip -q -o "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip" -d android
-          echo "Android template files:"
-          find android -maxdepth 2 -type f | head -40
-          test -d android
 
       - name: Build APK
         run: |
