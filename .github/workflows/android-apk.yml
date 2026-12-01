@@ -7,17 +7,25 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-
-    container:
-      image: barichello/godot-ci:4.3
 
     steps:
-      - name: Download project
+      - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: barichello/godot-ci:4.3
+
+      - name: Check tools
+        run: |
+          set -eu
+          java -version
+          godot --version
+          test -d /usr/lib/android-sdk
 
       - name: Extract project
         run: |
+          set -eu
+          mkdir -p source
           unzip -o CoronaPremioStreet-PhoneBuild.zip -d source
 
       - name: Fix Car wheel array
@@ -27,23 +35,6 @@ jobs:
           test -f "$FILE"
           sed -i 's/var wheels: Array\[MeshInstance3D\] = \[\]/var wheels: Array[Node3D] = []/' "$FILE"
           grep 'var wheels:' "$FILE"
-
-      - name: Setup Godot
-        run: |
-          mkdir -p ~/.config/godot
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
-          if [ -d /root/.config/godot ]; then
-            cp -a /root/.config/godot/. ~/.config/godot/
-          fi
-          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
-            cp -a /root/.local/share/godot/export_templates/4.3.stable/. ~/.local/share/godot/export_templates/4.3.stable/
-          fi
-
-      - name: Check tools
-        run: |
-          java -version
-          godot --version
-          test -d /usr/lib/android-sdk
 
       - name: Prepare project
         run: |
@@ -59,7 +50,6 @@ jobs:
           export ANDROID_SDK_ROOT=/usr/lib/android-sdk
           cd source/CoronaPremioStreet
           mkdir -p build
-          godot --headless --path . --install-android-build-template
           godot --headless --path . --export-debug "Android" build/CoronaPremioStreet.apk
           test -s build/CoronaPremioStreet.apk
           ls -lh build/CoronaPremioStreet.apk
