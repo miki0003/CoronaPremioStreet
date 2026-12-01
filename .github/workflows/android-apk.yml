@@ -51,7 +51,7 @@ jobs:
           set -eu
           cd source/CoronaPremioStreet
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/CoronaPremioStreet.apk
+          godot --headless --path . --install-android-build-template --export-debug "Android" build/CoronaPremioStreet.apk
           test -s build/CoronaPremioStreet.apk
           ls -lh build/CoronaPremioStreet.apk
 
