@@ -38,30 +38,44 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
 
-          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/godot_templates.tpz
+          TEMPLATES="$HOME/.local/share/godot/export_templates/4.3.stable"
+          mkdir -p "$TEMPLATES"
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O /tmp/templates.tpz
           mkdir -p /tmp/godot_templates
-          unzip -q -o /tmp/godot_templates.tpz -d /tmp/godot_templates
-          test -f /tmp/godot_templates/templates/android_source.zip
-          cp -a /tmp/godot_templates/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
-          test -s "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip"
-          java -version
-          ls -lh "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          unzip -q -o /tmp/templates.tpz -d /tmp/godot_templates
+          cp -a /tmp/godot_templates/templates/. "$TEMPLATES/"
+          test -s "$TEMPLATES/android_source.zip"
+          test -s "$TEMPLATES/android_debug.apk"
+          test -s "$TEMPLATES/android_release.apk"
+          echo "Godot Android export templates ready"
+          ls -lh "$TEMPLATES"
 
       - name: Prepare project
         run: |
           set -eu
           cd source/CoronaPremioStreet
           godot --headless --editor --path . --quit
+          echo "Project preparation finished"
+
+      - name: Install Android template manually
+        run: |
+          set -eu
+          cd source/CoronaPremioStreet
+          mkdir -p android
+          unzip -q -o "$HOME/.local/share/godot/export_templates/4.3.stable/android_source.zip" -d android
+          echo "Android template files:"
+          find android -maxdepth 2 -type f | head -40
+          test -d android
 
       - name: Build APK
         run: |
           set -eu
           cd source/CoronaPremioStreet
           mkdir -p build
-          godot --headless --path . --install-android-build-template
-          godot --headless --path . --export-debug "Android" build/CoronaPremioStreet.apk
+          echo "Starting APK export"
+          timeout 600s godot --headless --path . --export-debug "Android" build/CoronaPremioStreet.apk
           test -s build/CoronaPremioStreet.apk
+          echo "APK successfully created:"
           ls -lh build/CoronaPremioStreet.apk
 
       - name: Save APK
